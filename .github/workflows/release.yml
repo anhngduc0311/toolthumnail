@@ -1,0 +1,56 @@
+name: Build and Release Windows EXE
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows-exe:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt pyinstaller
+
+      - name: Build VideoThumbnailStudio.exe
+        run: |
+          python -m PyInstaller `
+            --noconfirm `
+            --clean `
+            --onefile `
+            --windowed `
+            --name "VideoThumbnailStudio" `
+            --collect-data customtkinter `
+            main.py
+
+      - name: Create GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          name: "Video Thumbnail Studio ${{ github.ref_name }}"
+          body: |
+            ## Video Thumbnail Studio ${{ github.ref_name }}
+
+            Công cụ tạo ảnh Thumbnail từ video (hỗ trợ kéo-thả nhiều lớp text, viền, đổ bóng, khung nền, tự động chọn frame đẹp, xuất 16:9 / 9:16 / 1:1).
+
+            ### Cách dùng nhanh (Windows 64-bit)
+            1. Tải file **`VideoThumbnailStudio.exe`** ở mục **Assets** bên dưới.
+            2. Nhấp đúp để chạy trực tiếp (không cần cài Python).
+            3. (Tùy chọn) Tạo thư mục `fonts` cạnh file `.exe` và chép thêm font `.ttf`/`.otf` nếu muốn dùng font riêng.
+          files: |
+            dist/VideoThumbnailStudio.exe
+          generate_release_notes: true
